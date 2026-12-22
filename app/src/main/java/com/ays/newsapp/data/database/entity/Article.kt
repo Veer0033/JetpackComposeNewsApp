@@ -5,6 +5,7 @@ import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 /**
  * @author Omkar Veer
@@ -32,6 +33,7 @@ import androidx.room.PrimaryKey
         unique = true
     )]
 )
+@Serializable
 data class Article(
 
     @PrimaryKey(autoGenerate = true)

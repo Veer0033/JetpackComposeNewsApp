@@ -14,7 +14,7 @@ object ValidationUtil {
      * @return
      */
     fun checkIfValidArgNews(str: String?): Boolean {
-        return !(str.isNullOrEmpty() || str == "{country}" || str == "{language}" || str == "{source}")
+        return !str.isNullOrEmpty()
     }
 
 }

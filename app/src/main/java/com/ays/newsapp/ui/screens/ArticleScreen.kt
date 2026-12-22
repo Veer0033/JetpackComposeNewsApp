@@ -34,6 +34,7 @@ fun ArticleScreen(
     sharedViewModel: SharedViewModel = hiltViewModel()
 ) {
     val mContext = LocalContext.current
+    val savedMessage = stringResource(id = R.string.article_saved_successfully)
 
     Scaffold(
         floatingActionButton = {
@@ -44,7 +45,7 @@ fun ArticleScreen(
                 }
                 Toast.makeText(
                     mContext,
-                    mContext.resources.getString(R.string.article_saved_successfully),
+                    savedMessage,
                     Toast.LENGTH_SHORT
                 ).show()
             }) {

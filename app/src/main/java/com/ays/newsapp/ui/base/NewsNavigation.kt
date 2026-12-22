@@ -20,13 +20,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.navigation.toRoute
 import com.ays.newsapp.R
 import com.ays.newsapp.common.util.NavigationUtil.navigateSingleTopTo
 import com.ays.newsapp.common.util.NavigationUtil.navigateToCountryScreen
@@ -42,14 +44,20 @@ import com.ays.newsapp.ui.screens.NewsScreenPaging
 import com.ays.newsapp.ui.screens.SavedScreen
 import com.ays.newsapp.ui.screens.SearchScreen
 import com.ays.newsapp.ui.screens.SourceScreen
-import com.google.gson.Gson
-import java.net.URLEncoder
-import kotlin.text.Charsets.UTF_8
+import kotlin.reflect.typeOf
 
 /**
  * @author Omkar Veer
  * Created date : 28/08/24
  */
+
+/** True when this destination, or one of its parents, is the destination for [tab]. */
+private fun NavDestination?.isCurrent(tab: TabDestination<*>): Boolean =
+    this?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true
+
+/** True when this destination is exactly of type [T]. */
+private inline fun <reified T : Any> NavDestination?.isAt(): Boolean =
+    this?.hasRoute<T>() == true
 
 /**
  * News nav host
@@ -61,18 +69,19 @@ fun NewsNavHost() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val currentScreen =
-        bottomBarScreens.find { it.route == currentDestination?.route } ?: Route.TopNews
+        bottomBarScreens.find { currentDestination.isCurrent(it) } ?: bottomBarScreens.first()
 
     Scaffold(
         topBar = {
             NewsTopBar {
-                if (navController.currentBackStackEntry?.destination?.route == Route.NewsArticle.route
-                    || navController.currentBackStackEntry?.destination?.route == Route.FilterNews.route
-                    || navController.currentBackStackEntry?.destination?.route == Route.TopNews.route
+                val destination = navController.currentBackStackEntry?.destination
+                if (destination.isAt<NewsArticle>()
+                    || destination.isAt<FilterNews>()
+                    || destination.isAt<TopNews>()
                 ) {
                     navController.popBackStack()
                 } else {
-                    navigateSingleTopTo(Route.TopNews.route, navController)
+                    navigateSingleTopTo(TopNews(), navController)
                 }
             }
         },
@@ -127,22 +136,14 @@ private fun NewsNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = Route.TopNews.route,
+        startDestination = TopNews(),
         modifier = modifier
     ) {
-        composable(
-            route = Route.TopNews.route,
-            arguments = listOf(navArgument("country") { type = NavType.StringType },
-                navArgument("language") { type = NavType.StringType },
-                navArgument("source") { type = NavType.StringType })
-        ) {
-            val countryCode = it.arguments?.getString("country")
-            val languageCode = it.arguments?.getString("language")
-            val sourceCode = it.arguments?.getString("source")
+        composable<TopNews> { backStackEntry ->
+            val filter = backStackEntry.toRoute<TopNews>()
 
-            if (checkIfValidArgNews(countryCode) || checkIfValidArgNews(languageCode) || checkIfValidArgNews(
-                    sourceCode
-                )
+            if (checkIfValidArgNews(filter.country) || checkIfValidArgNews(filter.language) ||
+                checkIfValidArgNews(filter.source)
             ) {
                 NewsScreen { article ->
                     navigateToArticleScreen(article, navController)
@@ -153,32 +154,28 @@ private fun NewsNavHost(
                 }
             }
         }
-        composable(route = Route.FilterNews.route) {
+        composable<FilterNews> {
             FilterNavHost(parentNavController = navController)
         }
-        composable(route = Route.SavedNews.route) {
+        composable<SavedNews> {
             SavedScreen {
                 navigateToArticleScreen(it, navController)
             }
         }
-        composable(route = Route.SearchNews.route) {
+        composable<SearchNews> {
             SearchScreen(
                 backPressed = {
-                    navigateSingleTopTo(Route.TopNews.route, navController)
+                    navigateSingleTopTo(TopNews(), navController)
                 }
             ) {
                 navigateToArticleScreen(it, navController)
             }
         }
-        composable(
-            route = Route.NewsArticle.route,
-            arguments = listOf(navArgument("article") { type = NavType.StringType })
-        ) {
-            val articleJson = it.arguments?.getString("article")
-            val gson = Gson()
-            val article = gson.fromJson(articleJson, Article::class.java)
+        composable<NewsArticle>(
+            typeMap = mapOf(typeOf<Article>() to ArticleNavType)
+        ) { backStackEntry ->
             ArticleScreen(
-                article = article
+                article = backStackEntry.toRoute<NewsArticle>().article
             )
         }
     }
@@ -194,18 +191,18 @@ private fun NewsNavHost(
  */
 @Composable
 fun NewsBottomNavigation(
-    currentScreen: Route,
-    onIconSelected: (Route) -> Unit
+    currentScreen: TabDestination<*>,
+    onIconSelected: (TabDestination<*>) -> Unit
 ) {
     NavigationBar {
         bottomBarScreens.forEach { screen ->
             NavigationBarItem(
                 selected = screen == currentScreen,
                 label = {
-                    Text(text = stringResource(id = screen.resourceId))
+                    Text(text = stringResource(id = screen.labelRes))
                 },
                 icon = {
-                    Icon(painter = painterResource(id = screen.icon), null)
+                    Icon(painter = painterResource(id = screen.iconRes), null)
                 },
                 onClick = {
                     onIconSelected.invoke(screen)
@@ -219,9 +216,7 @@ private fun navigateToArticleScreen(
     it: Article,
     navController: NavHostController
 ) {
-    val articleJsonString = Gson().toJson(it)
-    val encodedArticle = URLEncoder.encode(articleJsonString, UTF_8.name())
-    navController.navigate(Route.NewsArticle.routeWithoutArgs + "/${encodedArticle}") {
+    navController.navigate(NewsArticle(it)) {
         launchSingleTop = true
     }
 }
@@ -235,12 +230,11 @@ private fun navigateToArticleScreen(
 fun FilterNavHost(
     parentNavController: NavHostController
 ) {
-
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val currentScreen =
-        filterScreens.find { it.route == currentDestination?.route } ?: FilterRoute.Country
+        filterScreens.find { currentDestination.isCurrent(it) } ?: filterScreens.first()
 
     Scaffold(
         topBar = {
@@ -257,16 +251,8 @@ fun FilterNavHost(
             modifier = Modifier.padding(it)
         )
     }
-
 }
 
-/**
- * Filter nav host
- *
- * @param navController
- * @param parentNavController
- * @param modifier
- */
 @Composable
 fun FilterNavHost(
     navController: NavHostController,
@@ -274,29 +260,31 @@ fun FilterNavHost(
     modifier: Modifier = Modifier
 ) {
     val mContext = LocalContext.current
+    val notAvailableMessage = stringResource(id = R.string.news_not_available)
+
     NavHost(
         navController = navController,
-        startDestination = FilterRoute.Country.route,
+        startDestination = CountryFilter,
         modifier = modifier
     ) {
-        composable(route = FilterRoute.Country.route) {
+        composable<CountryFilter> {
             CountryScreen {
                 navigateToCountryScreen(it.code, parentNavController)
             }
         }
-        composable(route = FilterRoute.Language.route) {
+        composable<LanguageFilter> {
             LanguageScreen {
                 navigateToLanguageScreen(it.code, parentNavController)
             }
         }
-        composable(route = FilterRoute.Source.route) {
+        composable<SourceFilter> {
             SourceScreen {
                 if (it.id != null) {
                     navigateToSourceScreen(it.id, parentNavController)
                 } else {
                     Toast.makeText(
                         mContext,
-                        mContext.resources.getString(R.string.news_not_available),
+                        notAvailableMessage,
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -305,27 +293,20 @@ fun FilterNavHost(
     }
 }
 
-/**
- * Filter navigation
- *
- * @param currentScreen
- * @param onIconSelected
- * @receiver
- */
 @Composable
 fun FilterNavigation(
-    currentScreen: FilterRoute,
-    onIconSelected: (FilterRoute) -> Unit
+    currentScreen: TabDestination<*>,
+    onIconSelected: (TabDestination<*>) -> Unit
 ) {
     NavigationBar {
         filterScreens.forEach { screen ->
             NavigationBarItem(
                 selected = screen == currentScreen,
                 label = {
-                    Text(text = stringResource(id = screen.resourceId))
+                    Text(text = stringResource(id = screen.labelRes))
                 },
                 icon = {
-                    Icon(painter = painterResource(id = screen.icon), null)
+                    Icon(painter = painterResource(id = screen.iconRes), null)
                 },
                 onClick = {
                     onIconSelected.invoke(screen)
@@ -334,7 +315,3 @@ fun FilterNavigation(
         }
     }
 }
-
-
-
-
