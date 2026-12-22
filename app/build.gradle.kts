@@ -1,31 +1,58 @@
+import java.util.Properties
+
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("kotlin-kapt")
-    id("androidx.navigation.safeargs.kotlin")
-    id("com.google.dagger.hilt.android")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+}
+
+// NewsAPI key: -PNEWS_API_KEY=..., NEWS_API_KEY env var, or NEWS_API_KEY in local.properties.
+// It is never stored in source control. Without it the app still builds but the API answers 401.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val newsApiKey: String = providers.gradleProperty("NEWS_API_KEY").orNull
+    ?: System.getenv("NEWS_API_KEY")
+    ?: localProperties.getProperty("NEWS_API_KEY")
+    ?: ""
+if (newsApiKey.isBlank()) {
+    logger.warn("NEWS_API_KEY is not set: the app will build, but NewsAPI requests will fail. See README.")
 }
 
 android {
     namespace = "com.ays.newsapp"
-    compileSdk = 34
+    compileSdk {
+        // Compose 1.13 / core 1.19 require API 37.1+; targetSdk stays lower on purpose
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.ays.newsapp"
-        minSdk = 21
-        targetSdk = 34
+        minSdk = 24
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+
+        buildConfigField("String", "API_KEY", "\"$newsApiKey\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_KEY", "\"8856eb7cb9494232ac999223fff80aaa\"")
+            // Logging and the debug-only tooling are enabled in debug builds only.
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // Local and demo builds are signed with the debug key. A store release needs its own keystore,
+            // which must never be committed.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -36,86 +63,67 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         buildConfig = true
         compose = true
     }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.4.5"
-    }
 }
 
 dependencies {
-
-    // Android X Components
-    implementation(NewsAppDependencies.coreKtx)
-    implementation(NewsAppDependencies.appCompat)
-    implementation(NewsAppDependencies.material)
-    implementation(NewsAppDependencies.constraintLayout)
-    implementation(NewsAppDependencies.fragmentKtx)
-    implementation(NewsAppDependencies.loggingInterceptor)
-
-    // Architectural Components
-    implementation(NewsAppDependencies.lifecycleViewModel)
-
-    // Room
-    implementation(NewsAppDependencies.roomRuntime)
-    kapt(NewsAppDependencies.roomCompiler)
-    implementation(NewsAppDependencies.roomKtx)
-
-
-    // Coroutines
-    implementation(NewsAppDependencies.coroutinesCore)
-    implementation(NewsAppDependencies.coroutinesAndroid)
-    implementation(NewsAppDependencies.lifecycleRuntime)
-
-    // Retrofit
-    implementation(NewsAppDependencies.retrofit)
-    implementation(NewsAppDependencies.converterGson)
-    implementation(NewsAppDependencies.interceptor)
-
-
-    // Navigation Components
-    implementation(NewsAppDependencies.navigationFragment)
-    implementation(NewsAppDependencies.navigationUi)
-
-    // Dagger
-    implementation(NewsAppDependencies.daggerHilt)
-    kapt(NewsAppDependencies.hiltCompiler)
-    implementation(NewsAppDependencies.hiltCommon)
-
-    // Paging 3
-    implementation(NewsAppDependencies.pagingRuntime)
-    implementation(NewsAppDependencies.pagingCompose)
+    // AndroidX
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.activity.compose)
 
     // Compose
-    implementation(NewsAppDependencies.activityCompose)
-    implementation(platform(NewsAppDependencies.composeBom))
-    androidTestImplementation(platform(NewsAppDependencies.composeBom))
-    implementation(NewsAppDependencies.composeUi)
-    implementation(NewsAppDependencies.composeUiGraphics)
-    implementation(NewsAppDependencies.composeUiPreview)
-    implementation(NewsAppDependencies.composeMaterial3)
-    implementation(NewsAppDependencies.composeMaterial)
-    implementation(NewsAppDependencies.coilCompose)
-    implementation(NewsAppDependencies.composeLifecycle)
-    implementation(NewsAppDependencies.hiltNavigationCompose)
-    implementation(NewsAppDependencies.navigationCompose)
-    implementation(NewsAppDependencies.lifecycleRuntime)
-    androidTestImplementation(NewsAppDependencies.composeUiTest)
-    debugImplementation(NewsAppDependencies.debugComposeUITooling)
-    debugImplementation(NewsAppDependencies.debugComposeUItest)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.ui.graphics)
+    implementation(libs.androidx.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.core)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.androidx.ui.test.manifest)
 
-    // Test
-    testImplementation(NewsAppDependencies.junit)
-    androidTestImplementation(NewsAppDependencies.extJunit)
-    androidTestImplementation(NewsAppDependencies.espressoCore)
-    testImplementation(NewsAppDependencies.mockito)
-    testImplementation(NewsAppDependencies.coreTesting)
-    testImplementation(NewsAppDependencies.coroutinesTest)
-    testImplementation(NewsAppDependencies.turbine)
+    // Dependency injection
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.androidx.hilt.navigation.compose)
 
+    // Persistence
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+
+    // Networking and paging
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp.logging.interceptor)
+    implementation(libs.androidx.paging.runtime)
+    implementation(libs.androidx.paging.compose)
+
+    // Serialization (type-safe navigation arguments)
+    implementation(libs.kotlinx.serialization.json)
+
+    // Coroutines
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.android)
+
+    // Unit tests
+    testImplementation(libs.junit)
+    testImplementation(libs.mockito.core)
+    testImplementation(libs.androidx.arch.core.testing)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
+
+    // Instrumented tests
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
 }

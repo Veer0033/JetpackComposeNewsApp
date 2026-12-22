@@ -3,64 +3,72 @@ package com.ays.newsapp.ui.base
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.ays.newsapp.R
+import com.ays.newsapp.data.database.entity.Article
+import kotlinx.serialization.Serializable
+import kotlin.reflect.KClass
 
 /**
- * @author Omkar Veer
- * Created date : 28/08/24
- */
-
-/**
- * Route
+ * Type-safe navigation destinations.
  *
- * @property route
- * @property resourceId
- * @property icon
- * @property routeWithoutArgs
- * @constructor Create empty Route
- */
-sealed class Route(
-    val route: String,
-    @StringRes val resourceId: Int,
-    @DrawableRes val icon: Int,
-    val routeWithoutArgs: String = route
-) {
-    object TopNews :
-        Route("topNews/{country}/{language}/{source}", R.string.news, R.drawable.ic_news, "topNews")
-
-    object FilterNews : Route("filterNews", R.string.filter, R.drawable.ic_filter)
-    object SavedNews : Route("savedNews", R.string.saved, R.drawable.ic_save)
-    object SearchNews : Route("searchNews", R.string.search, R.drawable.ic_search)
-    object NewsArticle :
-        Route("newsArticle/{article}", R.string.news, R.drawable.ic_news, "newsArticle")
-}
-
-/**
- * Filter route
+ * Each destination is a @Serializable type, so arguments are checked at compile time
+ * and there are no route strings or "{placeholder}" values to keep in sync.
  *
- * @property route
- * @property resourceId
- * @property icon
- * @constructor Create empty Filter route
+ * The property names of [TopNews] are also the SavedStateHandle keys that
+ * [com.ays.newsapp.ui.viewmodels.NewsViewModel] reads.
  */
-sealed class FilterRoute(
-    val route: String,
-    @StringRes val resourceId: Int,
-    @DrawableRes val icon: Int
-) {
-    object Country : FilterRoute("countryFilter", R.string.country, R.drawable.ic_country)
-    object Language : FilterRoute("languageFilter", R.string.language, R.drawable.ic_language)
-    object Source : FilterRoute("sourceFilter", R.string.source, R.drawable.ic_source)
-}
 
-val bottomBarScreens = listOf(
-    Route.TopNews,
-    Route.FilterNews,
-    Route.SavedNews,
-    Route.SearchNews
+/** Top headlines. With no filter set the paged feed is shown. */
+@Serializable
+data class TopNews(
+    val country: String? = null,
+    val language: String? = null,
+    val source: String? = null
 )
 
-val filterScreens = listOf(
-    FilterRoute.Country,
-    FilterRoute.Language,
-    FilterRoute.Source
+@Serializable
+object FilterNews
+
+@Serializable
+object SavedNews
+
+@Serializable
+object SearchNews
+
+@Serializable
+data class NewsArticle(val article: Article)
+
+/** Destinations of the nested filter graph. */
+@Serializable
+object CountryFilter
+
+@Serializable
+object LanguageFilter
+
+@Serializable
+object SourceFilter
+
+/**
+ * A destination shown as a tab, with its label and icon.
+ *
+ * @property route the instance used to navigate
+ * @property routeClass the type used to detect whether this tab is the current destination
+ */
+class TabDestination<T : Any>(
+    val route: T,
+    val routeClass: KClass<T>,
+    @StringRes val labelRes: Int,
+    @DrawableRes val iconRes: Int
+)
+
+val bottomBarScreens: List<TabDestination<*>> = listOf(
+    TabDestination(TopNews(), TopNews::class, R.string.news, R.drawable.ic_news),
+    TabDestination(FilterNews, FilterNews::class, R.string.filter, R.drawable.ic_filter),
+    TabDestination(SavedNews, SavedNews::class, R.string.saved, R.drawable.ic_save),
+    TabDestination(SearchNews, SearchNews::class, R.string.search, R.drawable.ic_search)
+)
+
+val filterScreens: List<TabDestination<*>> = listOf(
+    TabDestination(CountryFilter, CountryFilter::class, R.string.country, R.drawable.ic_country),
+    TabDestination(LanguageFilter, LanguageFilter::class, R.string.language, R.drawable.ic_language),
+    TabDestination(SourceFilter, SourceFilter::class, R.string.source, R.drawable.ic_source)
 )

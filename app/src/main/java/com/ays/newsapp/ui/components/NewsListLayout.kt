@@ -2,10 +2,9 @@ package com.ays.newsapp.ui.components
 
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.DismissDirection
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SwipeToDismiss
-import androidx.compose.material3.rememberDismissState
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import com.ays.newsapp.data.database.entity.Article
 
@@ -53,20 +52,17 @@ fun NewsLayoutWithDelete(
 ) {
     LazyColumn {
         items(newsList, key = { article -> article.url!! }) { article ->
-            val dismissState = rememberDismissState()
-            if (dismissState.isDismissed(direction = DismissDirection.EndToStart) || dismissState.isDismissed(
-                    direction = DismissDirection.StartToEnd
-                )
-            ) {
-                deleteArticle(article)
-            }
-            SwipeToDismiss(state = dismissState,
-                background = {},
-                dismissContent = {
+            val dismissState = rememberSwipeToDismissBoxState()
+            SwipeToDismissBox(
+                state = dismissState,
+                backgroundContent = {},
+                onDismiss = { deleteArticle(article) },
+                content = {
                     Article(article) {
                         articleClicked(it)
                     }
-                })
+                }
+            )
 
         }
     }

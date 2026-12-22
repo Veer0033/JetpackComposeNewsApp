@@ -1,6 +1,7 @@
 package com.ays.newsapp.data.database.entity
 
 import androidx.room.ColumnInfo
+import kotlinx.serialization.Serializable
 
 /**
  * @author Omkar Veer
@@ -14,6 +15,7 @@ import androidx.room.ColumnInfo
  * @property name
  * @constructor Create empty Source
  */
+@Serializable
 data class Source(
     @ColumnInfo("sourceId")
     val id: String?,
