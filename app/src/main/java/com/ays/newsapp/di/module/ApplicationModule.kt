@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.room.Room
+import com.ays.newsapp.BuildConfig
 import com.ays.newsapp.common.Const
 import com.ays.newsapp.common.dispatcher.DefaultDispatcherProvider
 import com.ays.newsapp.common.dispatcher.DispatcherProvider
@@ -120,8 +121,15 @@ class ApplicationModule {
         apiKeyInterceptor: ApiKeyInterceptor
     ): ApiInterface {
 
-        val loggingInterceptor = HttpLoggingInterceptor()
-        loggingInterceptor.level = HttpLoggingInterceptor.Level.BODY
+        // Bodies are logged in debug builds only, and the API key header is always redacted.
+        val loggingInterceptor = HttpLoggingInterceptor().apply {
+            level = if (BuildConfig.DEBUG) {
+                HttpLoggingInterceptor.Level.BODY
+            } else {
+                HttpLoggingInterceptor.Level.NONE
+            }
+            redactHeader("X-Api-Key")
+        }
 
         val client = OkHttpClient
             .Builder()

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.ays.newsapp.R
+import com.ays.newsapp.common.util.UrlUtil
 
 /**
  * @author Omkar Veer
@@ -116,6 +117,7 @@ fun WebViewPage(
     url: String,
     modifier: Modifier = Modifier
 ) {
+    val secureUrl = UrlUtil.toHttps(url)
     AndroidView(factory = {
         WebView(it).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -123,10 +125,10 @@ fun WebViewPage(
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
             webViewClient = WebViewClient()
-            loadUrl(url)
+            loadUrl(secureUrl)
         }
     }, update = {
-        it.loadUrl(url)
+        it.loadUrl(secureUrl)
     },
         modifier = modifier
     )

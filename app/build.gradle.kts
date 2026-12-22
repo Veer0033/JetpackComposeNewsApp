@@ -1,9 +1,25 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+// NewsAPI key: -PNEWS_API_KEY=..., NEWS_API_KEY env var, or NEWS_API_KEY in local.properties.
+// It is never stored in source control. Without it the app still builds but the API answers 401.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val newsApiKey: String = providers.gradleProperty("NEWS_API_KEY").orNull
+    ?: System.getenv("NEWS_API_KEY")
+    ?: localProperties.getProperty("NEWS_API_KEY")
+    ?: ""
+if (newsApiKey.isBlank()) {
+    logger.warn("NEWS_API_KEY is not set: the app will build, but NewsAPI requests will fail. See README.")
 }
 
 android {
@@ -22,15 +38,21 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        buildConfigField("String", "API_KEY", "\"$newsApiKey\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_KEY", "\"8856eb7cb9494232ac999223fff80aaa\"")
+            // Logging and the debug-only tooling are enabled in debug builds only.
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // Local and demo builds are signed with the debug key. A store release needs its own keystore,
+            // which must never be committed.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

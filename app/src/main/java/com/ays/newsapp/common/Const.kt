@@ -24,7 +24,7 @@ object Const {
     /**
      * Default Country
      */
-    const val DEFAULT_COUNTRY = "in"
+    const val DEFAULT_COUNTRY = "us"
 
     /**
      * Default Language
