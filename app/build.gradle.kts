@@ -1,9 +1,9 @@
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
     id("kotlin-kapt")
     id("androidx.navigation.safeargs.kotlin")
-    id("com.google.dagger.hilt.android")
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -51,71 +51,69 @@ android {
 dependencies {
 
     // Android X Components
-    implementation(NewsAppDependencies.coreKtx)
-    implementation(NewsAppDependencies.appCompat)
-    implementation(NewsAppDependencies.material)
-    implementation(NewsAppDependencies.constraintLayout)
-    implementation(NewsAppDependencies.fragmentKtx)
-    implementation(NewsAppDependencies.loggingInterceptor)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.material)
+    implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.fragment.ktx)
+    implementation(libs.okhttp.logging.interceptor)
 
     // Architectural Components
-    implementation(NewsAppDependencies.lifecycleViewModel)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
 
     // Room
-    implementation(NewsAppDependencies.roomRuntime)
-    kapt(NewsAppDependencies.roomCompiler)
-    implementation(NewsAppDependencies.roomKtx)
+    implementation(libs.androidx.room.runtime)
+    kapt(libs.androidx.room.compiler)
+    implementation(libs.androidx.room.ktx)
 
 
     // Coroutines
-    implementation(NewsAppDependencies.coroutinesCore)
-    implementation(NewsAppDependencies.coroutinesAndroid)
-    implementation(NewsAppDependencies.lifecycleRuntime)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
     // Retrofit
-    implementation(NewsAppDependencies.retrofit)
-    implementation(NewsAppDependencies.converterGson)
-    implementation(NewsAppDependencies.interceptor)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
 
 
     // Navigation Components
-    implementation(NewsAppDependencies.navigationFragment)
-    implementation(NewsAppDependencies.navigationUi)
+    implementation(libs.androidx.navigation.fragment.ktx)
+    implementation(libs.androidx.navigation.ui.ktx)
 
     // Dagger
-    implementation(NewsAppDependencies.daggerHilt)
-    kapt(NewsAppDependencies.hiltCompiler)
-    implementation(NewsAppDependencies.hiltCommon)
+    implementation(libs.hilt.android)
+    kapt(libs.hilt.compiler)
+    implementation(libs.androidx.hilt.common)
 
     // Paging 3
-    implementation(NewsAppDependencies.pagingRuntime)
-    implementation(NewsAppDependencies.pagingCompose)
+    implementation(libs.androidx.paging.runtime.ktx)
+    implementation(libs.androidx.paging.compose)
 
     // Compose
-    implementation(NewsAppDependencies.activityCompose)
-    implementation(platform(NewsAppDependencies.composeBom))
-    androidTestImplementation(platform(NewsAppDependencies.composeBom))
-    implementation(NewsAppDependencies.composeUi)
-    implementation(NewsAppDependencies.composeUiGraphics)
-    implementation(NewsAppDependencies.composeUiPreview)
-    implementation(NewsAppDependencies.composeMaterial3)
-    implementation(NewsAppDependencies.composeMaterial)
-    implementation(NewsAppDependencies.coilCompose)
-    implementation(NewsAppDependencies.composeLifecycle)
-    implementation(NewsAppDependencies.hiltNavigationCompose)
-    implementation(NewsAppDependencies.navigationCompose)
-    implementation(NewsAppDependencies.lifecycleRuntime)
-    androidTestImplementation(NewsAppDependencies.composeUiTest)
-    debugImplementation(NewsAppDependencies.debugComposeUITooling)
-    debugImplementation(NewsAppDependencies.debugComposeUItest)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.ui.graphics)
+    implementation(libs.androidx.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material)
+    implementation(libs.coil.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.navigation.compose)
+    androidTestImplementation(libs.androidx.ui.test.junit4)
+    debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.androidx.ui.test.manifest)
 
     // Test
-    testImplementation(NewsAppDependencies.junit)
-    androidTestImplementation(NewsAppDependencies.extJunit)
-    androidTestImplementation(NewsAppDependencies.espressoCore)
-    testImplementation(NewsAppDependencies.mockito)
-    testImplementation(NewsAppDependencies.coreTesting)
-    testImplementation(NewsAppDependencies.coroutinesTest)
-    testImplementation(NewsAppDependencies.turbine)
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    testImplementation(libs.mockito.core)
+    testImplementation(libs.androidx.arch.core.testing)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
 
 }
