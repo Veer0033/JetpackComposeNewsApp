@@ -1,177 +1,89 @@
-**News Demo App**
+# News Demo: a Jetpack Compose news reader
 
-A modern Android application that allows users to browse, read, and manage news articles with ease.
-Built using the latest Android technologies and following best practices, this app offers a seamless experience for users and developers alike.
+[![Android CI](https://github.com/Veer0033/JetpackComposeNewsApp/actions/workflows/android.yml/badge.svg)](https://github.com/Veer0033/JetpackComposeNewsApp/actions/workflows/android.yml)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
+![minSdk](https://img.shields.io/badge/minSdk-24-3DDC84?logo=android&logoColor=white)
 
----
+Browse top headlines, filter by country, language or source, search, and bookmark articles for offline reading.
+MVVM with Jetpack Compose, Hilt, Room, Retrofit and Paging.
 
-**Features:**
+> **Modernized in December 2026** from a 2023 stack (Gradle 8.0, Kotlin 1.8, kapt) to Gradle 9.9, AGP 9.5,
+> Kotlin 2.4 and KSP, with Claude Code. The upgrade built green and still crashed on launch; the write-up covers
+> how that was found, what was fixed and what it measured: **[docs/modernization-2026.md](docs/modernization-2026.md)**.
 
-**Browse News Articles**
+<p>
+  <img src="docs/screenshots/news-light.png" width="19%" alt="Top headlines, light theme">
+  <img src="docs/screenshots/news-dark.png" width="19%" alt="Top headlines, dark theme">
+  <img src="docs/screenshots/filter.png" width="19%" alt="Filter by country, language or source">
+  <img src="docs/screenshots/search.png" width="19%" alt="Search">
+  <img src="docs/screenshots/bookmarked.png" width="19%" alt="Bookmarked articles">
+</p>
 
-View a list of news articles with titles, summaries, and images.
+## Features
 
-Filter news by category such as Data Source, Country, and Language.
+- **Top headlines** with pull-to-refresh and paging
+- **Filter** by country, language or source
+- **Search** with debounce
+- **Bookmarks** stored in Room, available offline, swipe to delete
+- Light and dark theme, edge-to-edge
 
-Search for news articles using keywords.
+## Architecture
 
-Tap on an article to read its full content on a detailed page.
+![MVVM architecture: View, ViewModel, Repository, Room and Retrofit](Assets/JetpackComposeNews_App_MVVM_Arch.png)
 
-**Bookmarking**
+| Layer | Where | What it does |
+|---|---|---|
+| UI | `ui/screens`, `ui/components`, `ui/base` | Compose screens and the type-safe navigation graph |
+| ViewModels | `ui/viewmodels` | `StateFlow` UI state, read navigation arguments from `SavedStateHandle` |
+| Repository | `data/repository` | Single entry point for network and database |
+| Data | `data/network`, `data/database` | Retrofit + Gson for NewsAPI, Room for bookmarks |
+| DI | `di` | Hilt modules |
 
-Bookmark articles for later reading.
+Navigation uses `@Serializable` route types (`TopNews`, `NewsArticle`, ...) instead of route strings, so arguments are
+checked at compile time. An `Article` travels as a typed argument through `ArticleNavType`.
 
-Swipe to delete bookmarks with ease.
+## Tech stack
 
-**Offline Support**
+| | |
+|---|---|
+| Language / build | Kotlin 2.4.21, Gradle 9.9.4, AGP 9.5.3, KSP 2.3.16, version catalog |
+| UI | Jetpack Compose (BOM 2026.12.00), Material 3, Navigation Compose 2.10, Coil 3 |
+| Async | Coroutines 1.11, Flow, Paging 3.5 |
+| DI / data | Hilt 2.61, Room 2.8.5, Retrofit 3.0, OkHttp 5.5, Gson, kotlinx.serialization |
+| SDK | compileSdk 37.2, targetSdk 36, minSdk 24, JDK 17 |
 
-Access bookmarked articles even when offline.
+Kotlin is pinned to 2.4.x on purpose: Hilt 2.61 cannot read Kotlin 2.5 metadata yet.
 
-**Orientation Handling**
+## Run it
 
-Smooth orientation changes without disrupting the user experience.
+You need your own free key from [newsapi.org](https://newsapi.org). The key is never stored in source control.
 
----
-
-
-**News Demo App Architecture:**
-
-
-![News App Architecture](https://github.com/Veer0033/JetpackComposeNewsApp/blob/main/Assets/JetpackComposeNews_App_MVVM_Arch.png)
-
----
-
-
-**News Demo App Screenshots:**
-
-
-![News App Screenshots](https://github.com/Veer0033/JetpackComposeNewsApp/blob/main/Assets/app_screenshots.png)
-
-
---- 
-
-
-**News  DemoApp APK Analysis:**
-
-
-![News App APK Analysis](https://github.com/Veer0033/JetpackComposeNewsApp/blob/main/Assets/APK_Analysis.png)
-
-
----
-
-
-**News Demo App APK Lint Report:**
-
-
-![News App Lint Report](https://github.com/Veer0033/JetpackComposeNewsApp/blob/main/Assets/Lint_report.png)
-
----
-
-
-**Installation:**
-
-Clone the repository:
-
+```bash
 git clone https://github.com/Veer0033/JetpackComposeNewsApp.git
+cd JetpackComposeNewsApp
+cp local.properties.example local.properties   # then put your key in NEWS_API_KEY
+./gradlew installDebug
+```
 
-Open the project in Android Studio.
+The key can also come from the `NEWS_API_KEY` environment variable or `-PNEWS_API_KEY=...`.
+Without a key the app still builds, but NewsAPI answers 401. Android Studio's own `local.properties` entries
+(such as `sdk.dir`) can sit in the same file.
 
-Visit [NewsAPI](https://newsapi.org) and sign up for an API key, Copy the API key provided
+`./gradlew assembleRelease` builds the R8-shrunk release APK. It is signed with the debug key, so it is for local
+testing only; a store release needs your own keystore, which must never be committed.
 
+## Tests
 
-Open the build.gradle.kts file in the app module. Find the following line 
+| Command | What runs |
+|---|---|
+| `./gradlew testDebugUnitTest` | 11 unit tests: view models, repository, paging source, URL handling |
+| `./gradlew connectedDebugAndroidTest` | 7 instrumented tests on a device or emulator, including `AppLaunchTest`, which starts the real activity and its navigation graph |
+| `./gradlew lintDebug lintRelease` | Android lint |
 
-**buildConfigField("String", "API_KEY", "\"<Add your API Key>\"")**
+CI runs the build, unit tests and lint, plus the instrumented tests on an emulator.
 
-Replace "Add your API Key" with the API key you obtained
+## Notes and limits
 
-Build and Run the News Demo on an Android device or emulator.
-
-**Note:**
-I have currently set up my API key, which allows for up to 50 requests per day.
-You may need to obtain your own key by signing up on the website and follow the provided instructions to replace it.
-
----
-
-
-This app follows the **MVVM architecture** pattern, ensuring a clean separation of concerns and making the app scalable and maintainable.
-
-
-**Technologies Used:**
-
-**Core Components:**
-
-**Kotlin:**  The programming language used for all the development.
-
-**Jetpack Compose:**  Modern UI toolkit for building native Android interfaces of the app.
-
-**Jetpack Navigation:**  Simplifies in-app navigation and ensures type safety.
-
-**Coroutine & Coroutine Flow:**  Manage asynchronous tasks with ease.
-
-**Dagger Hilt:**  Android's own Dependency injection framework.
-
-**Room Database:**  Local database for storing/updating/deleting bookmarked articles.
-
-**Retrofit:**  For making HTTP requests to fetch news articles and its related information.
-
-**buildSrc:**  module in an News demo app allows you to define and manage project dependencies and plugins in a single place, ensuring consistency across multiple modules in future and helps in reducing duplication and simplifying Gradle script maintenance.
-
-**AndroidX:**  Components They ensure that your app is compatible with older Android versions,provides updated and improved versions of support libraries, offering better performance, bug fixes, and new features.
-
----
-
-**Testing:**
-
-**Espresso:**  For UI testing of news screen and status like Loading
-
-**JUnit:**  For unit testing of functions.
-
-**Mockito:**  For mocking dependencies in tests.
-
-**Coroutine Test:**  For testing coroutines dispatchers.
-
-**Turbine Test:**  For testing Flow.
-
----
-
-**Optimization:**
-
-**APK Analysis and Size Reduction:**   Focused on keeping the APK size minimal without compromising features, Please find attached screenshot for your reference. 
-
-**Lint Reports:**  Ensured code quality by addressing all lint warnings and errors possible, Please find attached screenshot for your reference. 
-
-**Proguard:**  Configured to obfuscate and shrink the APK for production.
-
----
-
-**Code Documentation:**
-
-**Code Commenting:**  Comprehensive comments throughout the project to explain the purpose and functionality of key components.
-
-**Documentation:**  Detailed documentation, including architecture diagrams and entity relationship schemas, will be provided separately.
-
----
-
-
-**How to Use the News Demo App:**
-
-**Browsing Articles:**
-
-Launch the app and browse through the list of news articles on Top News screen.
-
-Tap on an article to view the full content.
-
-**Bookmarking Articles:**
-
-Go to News details and Click on Bookmark icon on right bottom to bookmark it.
-
-Swipe left or right to delete a bookmark.
-
-**Filtering:** 
-
-Use the filter options to narrow down articles by Country, Language, Source.
-
-**Searching:**
-
-Use the search bar to find articles by keywords.
+- NewsAPI's free plan is for development and has a daily request limit.
+- Article links are opened in a WebView and upgraded from `http://` to `https://`, because cleartext traffic is off.
+- Screenshots show live NewsAPI content from when they were taken.
